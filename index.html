@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор Брошури</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --sheet-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h1 { font-size: 2rem; color: var(--text-main); margin-bottom: 8px; }
+        p.subtitle { color: var(--text-muted); }
+
+        /* Controls */
+        .controls-card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: var(--sheet-shadow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        label { font-weight: 600; font-size: 1.1rem; }
+        
+        input[type="number"] {
+            padding: 10px 15px;
+            font-size: 1.2rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            width: 120px;
+            text-align: center;
+            transition: border-color 0.2s;
+        }
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Summary Box */
+        .summary {
+            background: #eef2ff;
+            color: #3730a3;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        /* Print String Helper */
+        .copy-section {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .copy-btn {
+            background: none;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .copy-btn:hover { background: #eef2ff; }
+
+        /* Visualization Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        /* Sheet Card */
+        .sheet-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--sheet-shadow);
+            border: 1px solid var(--border);
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .sheet-header {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .sides-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .side-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .side-label {
+            width: 70px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .paper-visual {
+            display: flex;
+            flex: 1;
+            border: 1px solid #ccc;
+            height: 60px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .page {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            background: #fff;
+            position: relative;
+        }
+
+        .page:first-child { border-right: 1px dashed #ccc; }
+        
+        .page.empty {
+            background-color: #f9fafb;
+            color: #d1d5db;
+            font-style: italic;
+            font-size: 0.9rem;
+            background-image: linear-gradient(45deg, #f3f4f6 25%, transparent 25%, transparent 75%, #f3f4f6 75%, #f3f4f6), linear-gradient(45deg, #f3f4f6 25%, transparent 25%, transparent 75%, #f3f4f6 75%, #f3f4f6);
+            background-size: 10px 10px;
+            background-position: 0 0, 5px 5px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mobile tweaks */
+        @media (max-width: 400px) {
+            .input-group { flex-direction: column; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🖨️ Калькулятор Брошури</h1>
+        <p class="subtitle">Розрахунок спуска смуг (imposition) для друку зошитом</p>
+    </header>
+
+    <div class="controls-card">
+        <div class="input-group">
+            <label for="pageInput">Кількість сторінок:</label>
+            <input type="number" id="pageInput" value="12" min="1" step="1" oninput="calculate()">
+        </div>
+
+        <div class="summary" id="summaryText">
+            <!-- Тут буде текст підсумку -->
+        </div>
+
+        <div class="copy-section" id="printStringSection" style="display:none;">
+            <span>Порядок сторінок для принтера:</span>
+            <button class="copy-btn" onclick="copyString()">Копіювати</button>
+        </div>
+    </div>
+
+    <div id="results" class="grid">
+        <!-- Сюди будуть додаватися картки -->
+    </div>
+</div>
+
+<script>
+    function calculate() {
+        const input = document.getElementById('pageInput');
+        const resultsContainer = document.getElementById('results');
+        const summaryText = document.getElementById('summaryText');
+        const printStringSection = document.getElementById('printStringSection');
+        
+        let val = parseInt(input.value);
+        
+        if (!val || val < 1) {
+            resultsContainer.innerHTML = '';
+            summaryText.innerHTML = 'Введіть коректну кількість сторінок.';
+            printStringSection.style.display = 'none';
+            return;
+        }
+
+        // Логіка додавання порожніх сторінок
+        let pages = [];
+        for (let i = 1; i <= val; i++) pages.push(i.toString());
+        
+        const originalCount = pages.length;
+        
+        // Додаємо порожні сторінки до кратності 4
+        while (pages.length % 4 !== 0) {
+            pages.push("Пусто");
+        }
+        
+        const totalPages = pages.length;
+        const totalSheets = totalPages / 4;
+
+        // Генерація HTML
+        let html = '';
+        let printOrder = []; // Масив для рядка друку
+
+        for (let i = 0; i < totalSheets; i++) {
+            // Індекси для даного аркуша
+            // Лице: остання (ліва) + перша (права)
+            let frontLeftIdx = totalPages - 1 - (i * 2);
+            let frontRightIdx = i * 2;
+            
+            // Зворот: друга (ліва) + передостання (права)
+            let backLeftIdx = (i * 2) + 1;
+            let backRightIdx = totalPages - 2 - (i * 2);
+
+            let fL = pages[frontLeftIdx];
+            let fR = pages[frontRightIdx];
+            let bL = pages[backLeftIdx];
+            let bR = pages[backRightIdx];
+
+            // Формування рядка для принтера (зазвичай драйвери хочуть: fL, fR, bL, bR або fR, fL... залежить від налаштувань)
+            // Найчастіший порядок для ручного дуплекса: Лицьова сторона, потім зворотна.
+            // Але для простого списку сторінок:
+            if(fL !== "Пусто") printOrder.push(fL);
+            if(fR !== "Пусто") printOrder.push(fR);
+            if(bL !== "Пусто") printOrder.push(bL);
+            if(bR !== "Пусто") printOrder.push(bR);
+
+            html += `
+            <div class="sheet-card">
+                <div class="sheet-header">Аркуш ${i + 1}</div>
+                <div class="sides-container">
+                    
+                    <!-- Лицьова сторона -->
+                    <div class="side-row">
+                        <div class="side-label">Лице</div>
+                        <div class="paper-visual">
+                            <div class="page ${fL === 'Пусто' ? 'empty' : ''}">${fL}</div>
+                            <div class="page ${fR === 'Пусто' ? 'empty' : ''}">${fR}</div>
+                        </div>
+                    </div>
+
+                    <!-- Зворотна сторона -->
+                    <div class="side-row">
+                        <div class="side-label">Зворот</div>
+                        <div class="paper-visual">
+                            <div class="page ${bL === 'Пусто' ? 'empty' : ''}">${bL}</div>
+                            <div class="page ${bR === 'Пусто' ? 'empty' : ''}">${bR}</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>`;
+        }
+
+        resultsContainer.innerHTML = html;
+        
+        const addedBlanks = totalPages - originalCount;
+        summaryText.innerHTML = `
+            Всього <strong>${totalSheets}</strong> аркушів паперу.<br>
+            Сторінок у документі: ${originalCount}. Додано порожніх: ${addedBlanks}.
+        `;
+
+        // Оновлюємо кнопку копіювання
+        printStringSection.style.display = 'flex';
+        // Формуємо простий список сторінок 1,8,2,7...
+        // Увага: логіка нижче створює послідовність накладання (imposition sequence)
+        // Для друку "буклетом" у PDF драйвері зазвичай нічого не треба робити, але якщо друкуєте посторінково:
+        let impositionSequence = [];
+        for (let i = 0; i < totalSheets; i++) {
+            // Front
+            impositionSequence.push(pages[totalPages - 1 - (i * 2)]);
+            impositionSequence.push(pages[i * 2]);
+            // Back
+            impositionSequence.push(pages[(i * 2) + 1]);
+            impositionSequence.push(pages[totalPages - 2 - (i * 2)]);
+        }
+        // Фільтруємо "Пусто" для рядка копіювання, бо драйвер не зрозуміє текст
+        // Якщо треба друкувати порожню, часто вставляють просто 0 або пропускають, 
+        // але тут ми зробимо список тільки реальних сторінок у порядку брошури.
+        let cleanSequence = impositionSequence.filter(p => p !== "Пусто").join(",");
+        
+        window.currentPrintString = cleanSequence;
+    }
+
+    function copyString() {
+        if (!window.currentPrintString) return;
+        navigator.clipboard.writeText(window.currentPrintString).then(() => {
+            alert("Порядок сторінок скопійовано в буфер обміну!");
+        });
+    }
+
+    // Запуск при завантаженні
+    calculate();
+</script>
+
+</body>
+</html>
